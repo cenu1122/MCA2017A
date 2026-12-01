@@ -358,7 +358,145 @@ th, td {
     max-height: none;
     overflow: visible;
 }
+
+    /* Original i prevod jedan pored drugog */
+.email-content-block {
+    display: inline-block;
+    vertical-align: top;
+    width: calc(50% - 5px);
+    margin: 0 4px 4px 0;
+}
+
+/* Smanji razmake i visinu prikaza */
+.email-content-title {
+    font-size: 11px;
+    margin-bottom: 3px;
+}
+
+.email-content-text {
+    padding: 5px;
+    font-size: 11px;
+    line-height: 1.3;
+}
+
+/* Skrati prikaz dok se ne klikne */
+.email-content-text.expandable-text {
+    -webkit-line-clamp: 2;
+    max-height: 3.2em;
+    overflow: hidden;
+}
+
+/* Kompletan tekst nakon klika */
+.email-content-text.expandable-text.expanded {
+    display: block;
+    max-height: none;
+    overflow: visible;
+}
+
+.email-translation-info {
+    clear: both;
+    font-size: 10px;
+    margin-top: 3px;
+}
+
     
+/* ORIGINAL I PREVOD U DVIJE PARALELNE KOLONE */
+.email-content-container {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px;
+    align-items: start;
+    width: 100%;
+}
+
+.email-content-block {
+    min-width: 0;
+    margin: 0;
+}
+
+.email-content-title {
+    font-size: 11px;
+    font-weight: bold;
+    color: #123c69;
+    margin-bottom: 4px;
+    overflow-wrap: anywhere;
+}
+
+.email-content-text {
+    padding: 6px;
+    font-size: 11px;
+    line-height: 1.3;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+}
+
+.email-content-text.expandable-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    max-height: 3.5em;
+    overflow: hidden;
+}
+
+.email-content-text.expandable-text.expanded {
+    display: block;
+    -webkit-line-clamp: unset;
+    max-height: none;
+    overflow: visible;
+}
+
+.email-translation-info {
+    grid-column: 1 / -1;
+    font-size: 10px;
+    color: #64748b;
+    margin-top: 3px;
+}
+
+/* GORNJA HORIZONTALNA TRAKA */
+.history-top-scroll {
+    width: 100%;
+    height: 18px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    margin-top: 10px;
+    margin-bottom: 5px;
+    cursor: ew-resize;
+}
+
+.history-top-scroll-inner {
+    height: 1px;
+}
+
+/* Donju traku skrivamo jer koristimo gornju */
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: visible;
+    scrollbar-width: none;
+    margin-top: 5px;
+}
+
+.table-wrapper::-webkit-scrollbar {
+    display: none;
+}
+
+table {
+    width: 100%;
+    min-width: 1805px;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+/* Na manjim ekranima zadržavamo dvije kolone */
+@media (max-width: 600px) {
+    .email-content-container {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+}
+
 </style>
 </head>
 
@@ -480,7 +618,12 @@ th, td {
 </div>
 
 </div> <!-- Zatvara .filters -->
-        
+
+<!-- HORIZONTALNA TRAKA ZA POMJERANJE TABELE -->
+<div class="history-top-scroll" id="historyTopScroll">
+    <div class="history-top-scroll-inner" id="historyTopScrollInner"></div>
+</div>
+    
       <div class="history-count" id="historyCount">
     Učitavanje...
 </div>
@@ -606,6 +749,50 @@ const passwordInput = $("password");
 const historyBody = $("historyBody");
 const historyCount = $("historyCount");
 
+// POVEZIVANJE GORNJE TRAKE SA TABELом
+const historyTopScroll = $("historyTopScroll");
+const historyTopScrollInner = $("historyTopScrollInner");
+const tableWrapper = document.querySelector(".table-wrapper");
+const historyTable = tableWrapper.querySelector("table");
+
+let syncingScroll = false;
+
+function updateTopScrollWidth() {
+    historyTopScrollInner.style.width =
+        historyTable.scrollWidth + "px";
+
+    historyTopScroll.scrollLeft = tableWrapper.scrollLeft;
+}
+
+historyTopScroll.addEventListener("scroll", function() {
+    if (syncingScroll) return;
+
+    syncingScroll = true;
+    tableWrapper.scrollLeft = historyTopScroll.scrollLeft;
+    syncingScroll = false;
+});
+
+tableWrapper.addEventListener("scroll", function() {
+    if (syncingScroll) return;
+
+    syncingScroll = true;
+    historyTopScroll.scrollLeft = tableWrapper.scrollLeft;
+    syncingScroll = false;
+});
+
+window.addEventListener("resize", updateTopScrollWidth);
+
+if ("ResizeObserver" in window) {
+    const historyResizeObserver = new ResizeObserver(
+        updateTopScrollWidth
+    );
+
+    historyResizeObserver.observe(tableWrapper);
+    historyResizeObserver.observe(historyTable);
+}
+
+updateTopScrollWidth();
+    
 function showError(element, message) {
     element.textContent = message;
     element.className = "message error";
@@ -658,7 +845,8 @@ function addHtmlExpandableCell(row, value) {
 
 function addEmailContentCell(row, mail) {
     const cell = document.createElement("td");
-    const container = document.createElement("div");
+   const container = document.createElement("div");
+container.className = "email-content-container";
     const mode = $("emailContentMode").value;
 
     const original = mail.SADRZAJ || "";
@@ -995,7 +1183,8 @@ async function loadHistory() {
         });
 
         historyCount.textContent = "Pronađeno: " + filteredData.length + " emailova.";
-
+requestAnimationFrame(updateTopScrollWidth);
+        
     } catch (error) {
         console.error("HISTORIJA GREŠKA:", error);
         historyBody.innerHTML = '<tr><td colspan="10" class="empty">Greška pri učitavanju historije.</td></tr>';

@@ -291,6 +291,32 @@ tr:hover td { background: #f8fafc; }
     padding: 25px;
 }
 
+.email-content-block {
+    margin-bottom: 10px;
+}
+
+.email-content-title {
+    font-weight: bold;
+    color: #123c69;
+    margin-bottom: 5px;
+}
+
+.email-content-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 10px;
+    line-height: 1.6;
+}
+
+.email-translation-info {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 6px;
+}
+    
 @media(max-width:600px) {
     body { padding: 12px; }
     .container { margin: 10px auto; padding: 18px; }
@@ -404,6 +430,15 @@ tr:hover td { background: #f8fafc; }
         </div>
     </div>
 
+    <div class="filter-group">
+    <label for="emailContentMode">Prikaz sadržaja emaila:</label>
+    <select id="emailContentMode">
+        <option value="original">Samo original</option>
+        <option value="translation">Samo prevod</option>
+        <option value="both" selected>Original i prevod</option>
+    </select>
+</div>
+
     <div class="history-count" id="historyCount">Učitavanje...</div>
     <div id="historyStatus" class="message"></div>
 
@@ -431,6 +466,7 @@ tr:hover td { background: #f8fafc; }
         </table>
     </div>
 </div>
+    
 </section>
 </div>
 
@@ -542,20 +578,25 @@ function addCell(row, value) {
     return cell;
 }
 
+
 function addHtmlExpandableCell(row, value) {
     const cell = document.createElement("td");
     const content = document.createElement("div");
     content.className = "expandable-text";
 
-    const textVal = (value === null || value === undefined || value === "") ? "—" : String(value);
+    let textVal = value;
 
-    if (textVal.includes("<") && textVal.includes(">")) {
-        content.innerHTML = textVal;
-    } else {
-        content.textContent = textVal;
+    if (value && typeof value === "object") {
+        textVal = JSON.stringify(value, null, 2);
     }
 
+    content.textContent =
+        (textVal === null || textVal === undefined || textVal === "")
+            ? "—"
+            : String(textVal);
+
     content.title = "Kliknite za prikaz kompletnog sadržaja";
+
     content.addEventListener("click", function() {
         this.classList.toggle("expanded");
     });
@@ -564,6 +605,70 @@ function addHtmlExpandableCell(row, value) {
     row.appendChild(cell);
     return cell;
 }
+
+function addEmailContentCell(row, mail) {
+    const cell = document.createElement("td");
+    const container = document.createElement("div");
+    const mode = $("emailContentMode").value;
+
+    const original = mail.SADRZAJ || "";
+    const translation = mail.SADRZAJ_PREVOD || "";
+
+    function addBlock(title, value) {
+        const block = document.createElement("div");
+        block.className = "email-content-block";
+
+        const heading = document.createElement("div");
+        heading.className = "email-content-title";
+        heading.textContent = title;
+
+        const text = document.createElement("div");
+        text.className = "email-content-text expandable-text";
+        text.textContent = value || "Sadržaj nije dostupan.";
+
+        text.addEventListener("click", function() {
+            this.classList.toggle("expanded");
+        });
+
+        block.appendChild(heading);
+        block.appendChild(text);
+        container.appendChild(block);
+    }
+
+    if (mode === "original") {
+        addBlock("Originalna poruka", original);
+    }
+
+    if (mode === "translation") {
+        addBlock(
+            "Prevod na bosanski",
+            translation || "Prevod još nije dostupan."
+        );
+    }
+
+    if (mode === "both") {
+        addBlock("ORIGINALNA PORUKA", original);
+        addBlock(
+            "PREVOD NA BOSANSKI",
+            translation || "Prevod još nije dostupan."
+        );
+    }
+
+    const info = document.createElement("div");
+    info.className = "email-translation-info";
+
+    info.textContent =
+        "Izvorni jezik: " + (mail.JEZIK_ORIGINALA || "Nepoznat") +
+        " | Status prevoda: " + (mail.STATUS_PREVODA || "Nije prevedeno");
+
+    container.appendChild(info);
+
+    cell.appendChild(container);
+    row.appendChild(cell);
+
+    return cell;
+}
+
 
 function formatDate(value) {
     if (!value) return "—";
@@ -818,7 +923,7 @@ async function loadHistory() {
             addCell(row, mail.EMAIL_POSILJAOCA);
             addCell(row, mail.NASLOV);
 
-            addHtmlExpandableCell(row, mail.SADRZAJ);
+            addEmailContentCell(row, mail);
 
             addCell(row, mail.TIP);
 
@@ -852,6 +957,7 @@ $("refreshHistory").addEventListener("click", loadHistory);
 $("historyFilter").addEventListener("change", loadHistory);
 $("directionFilter").addEventListener("change", loadHistory);
 $("statusFilter").addEventListener("change", loadHistory);
+$("emailContentMode").addEventListener("change", loadHistory);
 
 offerForm.addEventListener("submit", async function(event) {
     event.preventDefault();

@@ -341,8 +341,20 @@ tr:hover td { background: #f8fafc; }
 <input type="email" id="primalac" placeholder="firma@example.com" required>
 
 <div class="sender-info">
-<strong>Naziv pošiljaoca:</strong> mca2017<br>
-<strong>Email pošiljaoca:</strong> mca2017@docbizhub.com
+    <label for="senderEmail">Email pošiljaoca – upiši alias ili kompletnu adresu:</label>
+    <input
+        type="text"
+        id="senderEmail"
+        value="mca2017"
+        placeholder="Npr. mca2017 ili info@docbizhub.com"
+        autocomplete="off"
+    >
+    <div id="senderAliasPreview" style="margin-top:8px;">
+        Alias pošiljaoca: mca2017
+    </div>
+    <small>
+        Ako upišeš samo alias, automatski se dodaje @docbizhub.com.
+    </small>
 </div>
 
 <label for="subject">Naslov emaila</label>
@@ -365,13 +377,15 @@ tr:hover td { background: #f8fafc; }
 
     <div class="filters">
         <div class="filter-group">
-            <label for="historyFilter">Filtriraj po email adresi:</label>
-            <select id="historyFilter">
-                <option value="mca2017@docbizhub.com">mca2017@docbizhub.com</option>
-                <option value="bosnaniless@docbizhub.com">bosnaniless@docbizhub.com</option>
-                <option value="ALL">Sve email adrese</option>
-            </select>
-        </div>
+    <label for="historyFilter">Filtriraj po email adresi ili aliasu:</label>
+    <input
+        type="text"
+        id="historyFilter"
+        value="ALL"
+        placeholder="Upiši alias, email ili ALL"
+    >
+    <small>Upiši ALL za prikaz svih email adresa.</small>
+</div>
 
         <div class="filter-group">
             <label for="directionFilter">Vrsta email komunikacije:</label>
@@ -459,7 +473,36 @@ const DOCBIZ_SUPABASE = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBL
 });
 
 const $ = id => document.getElementById(id);
+function normalizeDocbizEmail(value) {
+    const email = String(value ?? "").trim().toLowerCase();
 
+    if (!email) return "";
+
+    if (email === "all") return "ALL";
+
+    if (email.includes("@")) return email;
+
+    return email + "@docbizhub.com";
+}
+
+function getSenderDetails() {
+    const email = normalizeDocbizEmail($("senderEmail").value);
+
+    const name = email.split("@")[0] || "DOCBIZHUB";
+
+    return {
+        email: email,
+        name: name
+    };
+}
+
+$("senderEmail").addEventListener("input", function() {
+    const details = getSenderDetails();
+
+    $("senderAliasPreview").textContent =
+        "Naziv pošiljaoca: " + details.name +
+        " | Email pošiljaoca: " + details.email;
+});
 const loginPanel = $("loginPanel");
 const adminPanel = $("adminPanel");
 const loginForm = $("loginForm");
@@ -583,11 +626,26 @@ $("previewButton").addEventListener("click", function() {
     const primalac = $("primalac").value.trim();
     const subject = $("subject").value.trim();
     const tekst = $("tekst").value.trim();
+
+    const sender = getSenderDetails();
+
+    if (!sender.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sender.email)) {
+        showError(status, "Unesite ispravnu email adresu pošiljaoca.");
+        return;
+    }
+
     if (!primalac || !subject || !tekst) {
         showError(status, "Popunite sva polja.");
         return;
     }
-    alert("PREGLED EMAILA\n\nPošiljalac: " + SENDER_NAME + " <" + SENDER_EMAIL + ">\nPrimalac: " + primalac + "\n\nNaslov: " + subject + "\n\n" + tekst);
+
+    alert(
+        "PREGLED EMAILA\n\n" +
+        "Pošiljalac: " + sender.name + " <" + sender.email + ">\n" +
+        "Primalac: " + primalac + "\n\n" +
+        "Naslov: " + subject + "\n\n" +
+        tekst
+    );
 });
 
 
@@ -684,7 +742,7 @@ async function loadHistory() {
     historyCount.textContent = "Učitavanje emailova...";
 
     try {
-        const selectedFilter = $("historyFilter").value;
+        const selectedFilter = normalizeDocbizEmail($("historyFilter").value) || "ALL";
         const directionFilter = $("directionFilter").value;
         const statusFilter = $("statusFilter").value;
 
@@ -799,9 +857,20 @@ offerForm.addEventListener("submit", async function(event) {
     const subject = $("subject").value.trim();
     const tekst = $("tekst").value.trim();
 
+    const sender = getSenderDetails();
+
+    if (!sender.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sender.email)) {
+        showError(status, "Unesite ispravnu email adresu pošiljaoca.");
+        return;
+    }
+
     if (!primalac || !subject || !tekst) {
         showError(status, "Popunite sva polja.");
         return;
+    }
+
+    if (!KNOWN_EMAILS.includes(sender.email)) {
+        KNOWN_EMAILS.push(sender.email);
     }
 
     sendButton.disabled = true;
@@ -814,13 +883,35 @@ offerForm.addEventListener("submit", async function(event) {
                 body: {
                     action: "POSALJI",
                     primalac: primalac,
-                    posiljalac: SENDER_EMAIL,
-                    naziv_posiljaoca: SENDER_NAME,
+                    posiljalac: sender.email,
+                    naziv_posiljaoca: sender.name,
                     subject: subject,
                     tekst: tekst
                 }
             }
         );
+
+        if (error) throw new Error(error.message);
+
+        showSuccess(
+            status,
+            "Email je uspješno poslan na: " + primalac +
+            "\nPošiljalac: " + sender.email
+        );
+
+        offerForm.reset();
+
+        $("senderEmail").value = sender.email;
+
+        await loadHistory();
+
+    } catch (error) {
+        showError(status, "SLANJE NIJE USPJELO.\n\n" + error.message);
+    } finally {
+        sendButton.disabled = false;
+        sendButton.textContent = "Pošalji email";
+    }
+});
 
         if (error) throw new Error(error.message);
 

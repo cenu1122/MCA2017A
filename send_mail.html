@@ -445,7 +445,11 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_IfX6dxz-ILfYK_3VgelcMw_tYOX0y45
 const FUNCTION_NAME = "SALJI_MAIL-_FIRMAMA_bEZ_AI_gERNERISANJA_PORUKA";
 const SENDER_NAME = "mca2017";
 const SENDER_EMAIL = "mca2017@docbizhub.com";
-const KNOWN_EMAILS = ["mca2017@docbizhub.com", "bosnaniless@docbizhub.com"];
+const KNOWN_EMAILS = [
+    "mca2017@docbizhub.com",
+    "bosnaniless@docbizhub.com",
+    "info@docbizhub.com"
+];
 const HISTORY_TABLE = "MAILOVI_RESEND";
 
 if (!window.supabase || typeof window.supabase.createClient !== "function") {
@@ -902,7 +906,9 @@ offerForm.addEventListener("submit", async function(event) {
         offerForm.reset();
 
         $("senderEmail").value = sender.email;
-
+$("senderAliasPreview").textContent =
+    "Naziv pošiljaoca: " + sender.name +
+    " | Email pošiljaoca: " + sender.email;
         await loadHistory();
 
     } catch (error) {
@@ -913,27 +919,7 @@ offerForm.addEventListener("submit", async function(event) {
     }
 });
 
-        if (error) throw new Error(error.message);
-
-        showSuccess(status, "Email je uspješno poslan na: " + primalac);
-        offerForm.reset();
-        await loadHistory();
-    } catch (error) {
-        showError(status, "SLANJE NIJE USPJELO.\n\n" + error.message);
-    } finally {
-        sendButton.disabled = false;
-        sendButton.textContent = "Pošalji email";
-    }
-});
-
-$("logoutButton").addEventListener("click", async function() {
-    try {
-        await DOCBIZ_SUPABASE.auth.signOut();
-        showLogin();
-    } catch (error) {
-        showError(status, "Greška pri odjavi: " + error.message);
-    }
-});
+     
 
 DOCBIZ_SUPABASE.auth.onAuthStateChange(function(event, session) {
     if (session?.user) {

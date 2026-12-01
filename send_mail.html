@@ -321,6 +321,44 @@ tr:hover td { background: #f8fafc; }
     body { padding: 12px; }
     .container { margin: 10px auto; padding: 18px; }
 }
+/* Kompaktniji redovi u historiji */
+th, td {
+    padding: 6px;
+    font-size: 12px;
+    line-height: 1.3;
+}
+
+/* Manji razmak između originala i prevoda */
+.email-content-block {
+    margin-bottom: 3px;
+}
+
+.email-content-title {
+    font-size: 11px;
+    margin-bottom: 3px;
+}
+
+/* Kraći prikaz sadržaja */
+.email-content-text {
+    padding: 5px;
+    font-size: 11px;
+    line-height: 1.3;
+}
+
+/* Prikaz samo jednog reda dok se ne klikne */
+.expandable-text {
+    -webkit-line-clamp: 1;
+    max-height: 2.5em;
+    padding: 5px;
+}
+
+/* Kada klikneš, prikaže se kompletan tekst */
+.expandable-text.expanded {
+    display: block;
+    max-height: none;
+    overflow: visible;
+}
+    
 </style>
 </head>
 

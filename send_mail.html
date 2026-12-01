@@ -395,23 +395,26 @@ tr:hover td { background: #f8fafc; }
 
 <div id="status" class="message"></div>
 
+
 <div class="history">
     <div class="history-toolbar">
         <h2>Historija email komunikacije</h2>
-        <button type="button" class="secondary" id="refreshHistory">Osvježi historiju</button>
+        <button type="button" class="secondary" id="refreshHistory">
+            Osvježi historiju
+        </button>
     </div>
 
     <div class="filters">
         <div class="filter-group">
-    <label for="historyFilter">Filtriraj po email adresi ili aliasu:</label>
-    <input
-        type="text"
-        id="historyFilter"
-        value="ALL"
-        placeholder="Upiši alias, email ili ALL"
-    >
-    <small>Upiši ALL za prikaz svih email adresa.</small>
-</div>
+            <label for="historyFilter">Filtriraj po email adresi ili aliasu:</label>
+            <input
+                type="text"
+                id="historyFilter"
+                value="ALL"
+                placeholder="Upiši alias, email ili ALL"
+            >
+            <small>Upiši ALL za prikaz svih email adresa.</small>
+        </div>
 
         <div class="filter-group">
             <label for="directionFilter">Vrsta email komunikacije:</label>
@@ -422,27 +425,31 @@ tr:hover td { background: #f8fafc; }
             </select>
         </div>
 
-             <div class="filter-group">
+        <div class="filter-group">
             <label for="statusFilter">Status poruke:</label>
             <select id="statusFilter">
                 <option value="ALL">Svi statusi</option>
             </select>
         </div>
-    </div>
 
-    <div class="filter-group">
+        <div class="filter-group">
     <label for="emailContentMode">Prikaz sadržaja emaila:</label>
     <select id="emailContentMode">
-        <option value="original">Samo original</option>
-        <option value="translation">Samo prevod</option>
+        <option value="original">Originalna poruka</option>
+        <option value="translation">Prevod na bosanski</option>
         <option value="both" selected>Original i prevod</option>
     </select>
 </div>
 
-    <div class="history-count" id="historyCount">Učitavanje...</div>
-    <div id="historyStatus" class="message"></div>
+</div> <!-- Zatvara .filters -->
+        
+      <div class="history-count" id="historyCount">
+    Učitavanje...
+</div>
 
-    <div class="table-wrapper">
+<div id="historyStatus" class="message"></div>
+
+     <div class="table-wrapper">
         <table>
             <thead>
                 <tr>
@@ -458,15 +465,20 @@ tr:hover td { background: #f8fafc; }
                     <th>Odgovor na ID</th>
                 </tr>
             </thead>
+
             <tbody id="historyBody">
                 <tr>
-                    <td colspan="10" class="empty">Učitavanje emailova...</td>
+                    <td colspan="10" class="empty">
+                        Učitavanje emailova...
+                    </td>
                 </tr>
             </tbody>
         </table>
     </div>
 </div>
-    
+
+
+            
 </section>
 </div>
 
@@ -856,9 +868,10 @@ async function loadHistory() {
         const statusFilter = $("statusFilter").value;
 
         const { data, error } = await DOCBIZ_SUPABASE
-            .from(HISTORY_TABLE)
-            .select("*")
-            .limit(500);
+    .from(HISTORY_TABLE)
+    .select("*")
+    .order("CREATED_AT", { ascending: false })
+    .limit(500);
 
         if (error) throw error;
 
@@ -958,7 +971,18 @@ $("historyFilter").addEventListener("change", loadHistory);
 $("directionFilter").addEventListener("change", loadHistory);
 $("statusFilter").addEventListener("change", loadHistory);
 $("emailContentMode").addEventListener("change", loadHistory);
+$("logoutButton").addEventListener("click", async function() {
+    const { error } = await DOCBIZ_SUPABASE.auth.signOut();
 
+    if (error) {
+        showError(loginMessage, "Greška pri odjavi: " + error.message);
+        return;
+    }
+
+    showLogin();
+    showSuccess(loginMessage, "Uspješno ste odjavljeni.");
+});
+    
 offerForm.addEventListener("submit", async function(event) {
     event.preventDefault();
     clearMessage(status);
